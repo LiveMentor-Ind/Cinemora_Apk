@@ -1,0 +1,797 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Document ID: {userId} (equals user's Firebase Auth UID)
+    // Fields:
+    //   - uid: string (required) - Firebase Auth UID
+    //   - displayName: string (optional) - Public display name (1-100 chars)
+    //   - email: string (optional) - User's email address (valid email format, <= 100 chars)
+    //   - avatarUrl: string (optional) - URL to profile avatar (<= 1000 chars)
+    //   - bio: string (optional) - Biography (<= 500 chars)
+    //   - role: string (required) - Role ('VIEWER', 'CREATOR', 'ADMIN')
+    //   - followersCount: number (optional) - Follower tally (>= 0)
+    //   - followingCount: number (optional) - Following tally (>= 0)
+    //   - genresInterested: list (optional) - List of string genre tags (<= 30 items)
+    //   - referralCode: string (optional) - Unique referral code (<= 30 chars)
+    //   - referredBy: string (optional) - UID of referrer (<= 128 chars)
+    //   - referralCount: number (optional) - Referrals tally (>= 0)
+    //   - isMonetizationActive: bool (optional) - Creator monetization status
+    //   - activeQualifiedViews: number (optional) - Active views count (>= 0)
+    //   - monthlyQualifiedViews: number (optional) - Monthly views count (>= 0)
+    //   - approvedFilmsCount: number (optional) - Approved films tally (>= 0)
+    //   - age: number (optional) - User age (0 to 120)
+    //   - hasAcceptedTerms: bool (optional) - Legal agreement confirmation
+    //   - consentTimestamp: number (optional) - Timestamp of consent
+    //   - policyVersion: string (optional) - Policy version tag (<= 30 chars)
+    //   - parentalConsentConfirmed: bool (optional) - Parental consent status
+    //   - isDeleted: bool (optional) - Soft-deletion flag
+    //   - isSuspended: bool (optional) - Administrative suspension flag
+    //   - createdAt: number (optional) - Registration millisecond timestamp (immutable)
+    //   - deletedAt: number (optional) - Deletion millisecond timestamp
+    //
+    // Collection: films
+    // Document ID: {filmId}
+    // Fields:
+    //   - id: string (required) - Unique film identifier (<= 100 chars)
+    //   - title: string (required) - Film title (1-150 chars)
+    //   - description: string (optional) - Film synopsis (<= 2000 chars)
+    //   - genre: string (required) - Genre name (1-50 chars)
+    //   - language: string (optional) - Spoken language (1-50 chars)
+    //   - durationSeconds: number (required) - Total runtime in seconds (0 to 86400)
+    //   - thumbnailUrl: string (optional) - Poster/thumbnail URL (<= 1000 chars)
+    //   - bannerUrl: string (optional) - Wide banner URL (<= 1000 chars)
+    //   - videoUrl: string (required) - Playback stream or file URL (<= 1000 chars)
+    //   - videoSourceType: string (optional) - 'FIREBASE', 'EXTERNAL', 'GOOGLE_DRIVE', 'FUTURE_PROVIDER'
+    //   - creatorId: string (required) - UID of filmmaker (immutable)
+    //   - creatorName: string (optional) - Display name of filmmaker (<= 100 chars)
+    //   - creatorAvatarUrl: string (optional) - Avatar URL of filmmaker (<= 500 chars)
+    //   - productionType: string (optional) - Production category (<= 50 chars)
+    //   - isAiGenerated: bool (optional) - AI generated cinema flag
+    //   - aiToolsUsed: list (optional) - List of AI software/models used (<= 20 items, each <= 50 chars)
+    //   - aiPromptNotes: string (optional) - AI workflow notes (<= 1000 chars)
+    //   - copyrightConfirmed: bool (optional) - Declaration of intellectual property rights
+    //   - contentRating: string (optional) - Rating ('U', 'U/A 7+', 'U/A 13+', 'U/A 16+', 'A', etc.)
+    //   - contentWarnings: list (optional) - Content advisories (<= 20 items, each <= 50 chars)
+    //   - isCopyrightOwnerConfirmed: bool (optional) - Ownership declaration
+    //   - hasMusicLicensingRights: bool (optional) - Audio clearance declaration
+    //   - isRestricted: bool (optional) - Administrative strike/moderation restriction flag
+    //   - restrictionReason: string (optional) - Explanation for restriction (<= 500 chars)
+    //   - status: string (required) - 'PENDING', 'APPROVED', 'REJECTED'
+    //   - rejectionReason: string (optional) - Moderation feedback (<= 500 chars)
+    //   - viewsCount: number (optional) - Cumulative views (>= 0)
+    //   - likesCount: number (optional) - Cumulative likes (>= 0)
+    //   - ratingAverage: number (optional) - Average audience score (0.0 to 5.0)
+    //   - ratingsCount: number (optional) - Total rating submissions (>= 0)
+    //   - featured: bool (optional) - Editorial spotlight flag (admin only)
+    //   - isVerified: bool (optional) - Verified indie badge flag (admin only)
+    //   - boostPriority: number (optional) - Spotlight priority weight (admin only)
+    //   - createdAt: number (required) - Creation timestamp (immutable)
+    //   - publishedAt: number (optional) - Approval timestamp
+    //
+    // Collection: comments
+    // Document ID: {commentId}
+    // Fields:
+    //   - id: string (required) - Unique comment identifier (<= 100 chars)
+    //   - filmId: string (required) - Target film identifier (immutable)
+    //   - userId: string (required) - Comment author UID (immutable)
+    //   - userName: string (optional) - Display name of author (<= 100 chars)
+    //   - userAvatarUrl: string (optional) - Author avatar URL (<= 500 chars)
+    //   - content: string (required) - Comment text body (1-1000 chars)
+    //   - createdAt: number (required) - Creation timestamp (immutable)
+    //   - isFlagged: bool (optional) - Moderation flag
+    //
+    // Collection: likes
+    // Document ID: {likeId} (convention: `${userId}_${filmId}`)
+    // Fields:
+    //   - userId: string (required) - User who liked
+    //   - filmId: string (required) - Target film ID
+    //   - createdAt: number (optional) - Timestamp
+    //
+    // Collection: ratings
+    // Document ID: {ratingId} (convention: `${filmId}_${userId}`)
+    // Fields:
+    //   - id: string (optional) - Rating ID
+    //   - filmId: string (required) - Target film ID
+    //   - userId: string (required) - User who submitted rating
+    //   - rating: number (required) - Score between 1 and 5
+    //   - createdAt: number (optional) - Timestamp
+    //
+    // Collection: follows
+    // Document ID: {followId} (convention: `${followerId}_${creatorId}`)
+    // Fields:
+    //   - followerId: string (required) - User following
+    //   - creatorId: string (required) - Creator being followed
+    //   - createdAt: number (optional) - Timestamp
+    //
+    // Collection: watch_history
+    // Document ID: {historyId} (convention: `${userId}_${filmId}`)
+    // Fields:
+    //   - id: string (optional) - History document ID
+    //   - userId: string (required) - User UID
+    //   - filmId: string (required) - Watched film ID
+    //   - watchedAt: number (required) - Timestamp
+    //
+    // Collection: notifications
+    // Document ID: {notifId}
+    // Fields:
+    //   - id: string (required) - Notification ID
+    //   - userId: string (required) - Recipient user UID
+    //   - title: string (required) - Notification title (1-150 chars)
+    //   - message: string (required) - Notification body (1-500 chars)
+    //   - type: string (required) - Notification type (<= 50 chars)
+    //   - targetFilmId: string (optional) - Associated film ID (<= 100 chars)
+    //   - isRead: bool (required) - Read status
+    //   - createdAt: number (required) - Timestamp
+    //
+    // Collection: reports
+    // Document ID: {reportId}
+    // Fields:
+    //   - id: string (required) - Report ID
+    //   - targetType: string (required) - 'FILM', 'COMMENT', 'CREATOR'
+    //   - targetId: string (required) - Target resource ID
+    //   - targetTitle: string (optional) - Target label/title (<= 150 chars)
+    //   - reporterId: string (required) - Submitter UID
+    //   - reporterEmail: string (optional) - Submitter email
+    //   - reason: string (required) - Primary report category (1-200 chars)
+    //   - details: string (optional) - Detailed report notes (<= 1000 chars)
+    //   - status: string (required) - 'PENDING', 'RESOLVED', 'DISMISSED'
+    //   - createdAt: number (required) - Timestamp
+    //
+    // Collection: copyright_complaints
+    // Document ID: {complaintId}
+    // Fields:
+    //   - id: string (required) - Complaint ID
+    //   - filmId: string (required) - Infringing film ID
+    //   - filmTitle: string (optional) - Film title (<= 150 chars)
+    //   - creatorId: string (required) - Film creator UID
+    //   - complainantName: string (required) - Claimant legal/contact name (1-100 chars)
+    //   - complainantEmail: string (required) - Claimant email (valid email, <= 100 chars)
+    //   - infringedWorkTitle: string (required) - Original copyrighted work name (1-200 chars)
+    //   - originalWorkUrl: string (optional) - Proof / reference link (<= 1000 chars)
+    //   - complaintDetails: string (required) - Narrative description of infringement (1-3000 chars)
+    //   - goodFaithDeclaration: bool (required) - Legal acknowledgment
+    //   - status: string (required) - 'PENDING', 'UNDER_REVIEW', 'RESOLVED_RESTRICTED', 'DISMISSED'
+    //   - adminNotes: string (optional) - Resolution commentary (<= 1000 chars)
+    //   - createdAt: number (required) - Timestamp
+    //
+    // Collection: payout_requests
+    // Document ID: {payoutId}
+    // Fields:
+    //   - id: string (required) - Payout request ID
+    //   - creatorId: string (required) - Filmmaker UID
+    //   - creatorName: string (optional) - Creator name (<= 100 chars)
+    //   - creatorEmail: string (optional) - Creator email (<= 100 chars)
+    //   - upiId: string (required) - Payment address (3-100 chars, containing @)
+    //   - amountInr: number (required) - Requested payout amount (>= 0)
+    //   - status: string (required) - 'PENDING', 'DISBURSED', 'REJECTED'
+    //   - monthLabel: string (optional) - Billing cycle period (<= 50 chars)
+    //   - requestedAt: number (required) - Timestamp
+    //
+    // Collection: view_events
+    // Document ID: {eventId}
+    // Fields:
+    //   - id: string (required) - View event ID
+    //   - filmId: string (required) - Film ID
+    //   - creatorId: string (optional) - Film creator UID
+    //   - viewerId: string (required) - Viewer UID
+    //   - watchDurationSeconds: number (optional) - Watch seconds
+    //   - totalDurationSeconds: number (optional) - Total runtime
+    //   - qualified: bool (optional) - Qualified view flag
+    //   - timestamp: number (required) - Timestamp
+    //
+    // Collection: metadata
+    // Document ID: {docId} (e.g., 'catalog')
+    //
+    // Collection: platform_settings
+    // Document ID: {settingId} (e.g., 'global_config')
+    //
+    // Collection: app_config
+    // Document ID: {configId} (e.g., 'update_broadcast')
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && (
+        ('email' in request.auth.token && (
+          request.auth.token.email == 'admin@cinemora.com' ||
+          request.auth.token.email == 'admin@cineai.com'
+        )) ||
+        ('admin' in request.auth.token && request.auth.token.admin == true)
+      );
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.uid;
+    }
+
+    function uidUnchanged() {
+      return !('uid' in request.resource.data) ||
+        request.resource.data.uid == request.auth.uid;
+    }
+
+    function uidNotModified() {
+      return !('uid' in request.resource.data) ||
+        request.resource.data.uid == resource.data.uid;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // ===============================================================
+    // Domain Validators (Enforced on BOTH create and update)
+    // ===============================================================
+
+    function isValidUser(data) {
+      return hasOnlyAllowedFields([
+        'uid', 'displayName', 'email', 'avatarUrl', 'bio', 'role',
+        'followersCount', 'followingCount', 'genresInterested', 'referralCode',
+        'referredBy', 'referralCount', 'isMonetizationActive',
+        'activeQualifiedViews', 'monthlyQualifiedViews', 'approvedFilmsCount',
+        'age', 'hasAcceptedTerms', 'consentTimestamp', 'policyVersion',
+        'parentalConsentConfirmed', 'isDeleted', 'isSuspended', 'createdAt', 'deletedAt'
+      ]) &&
+      (!('uid' in data) || (data.uid is string && data.uid.size() > 0 && data.uid.size() <= 128)) &&
+      (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 100)) &&
+      (!('email' in data) || (data.email is string && data.email.size() <= 100)) &&
+      (!('avatarUrl' in data) || (data.avatarUrl is string && data.avatarUrl.size() <= 1000)) &&
+      (!('bio' in data) || (data.bio is string && data.bio.size() <= 500)) &&
+      (!('role' in data) || (data.role in ['VIEWER', 'CREATOR', 'ADMIN'])) &&
+      (!('followersCount' in data) || data.followersCount is number) &&
+      (!('followingCount' in data) || data.followingCount is number) &&
+      (!('referralCount' in data) || data.referralCount is number) &&
+      (!('activeQualifiedViews' in data) || data.activeQualifiedViews is number) &&
+      (!('monthlyQualifiedViews' in data) || data.monthlyQualifiedViews is number) &&
+      (!('approvedFilmsCount' in data) || data.approvedFilmsCount is number) &&
+      (!('age' in data) || (data.age is number && data.age >= 0 && data.age <= 120)) &&
+      (!('genresInterested' in data) || (data.genresInterested is list && data.genresInterested.size() <= 30)) &&
+      (!('referralCode' in data) || (data.referralCode is string && data.referralCode.size() <= 30)) &&
+      (!('referredBy' in data) || data.referredBy == null || (data.referredBy is string && data.referredBy.size() <= 128)) &&
+      (!('isMonetizationActive' in data) || data.isMonetizationActive is bool) &&
+      (!('hasAcceptedTerms' in data) || data.hasAcceptedTerms is bool) &&
+      (!('parentalConsentConfirmed' in data) || data.parentalConsentConfirmed is bool) &&
+      (!('isDeleted' in data) || data.isDeleted is bool) &&
+      (!('isSuspended' in data) || data.isSuspended is bool) &&
+      (!('createdAt' in data) || data.createdAt is number) &&
+      (!('consentTimestamp' in data) || data.consentTimestamp is number) &&
+      (!('deletedAt' in data) || data.deletedAt is number) &&
+      (!('policyVersion' in data) || (data.policyVersion is string && data.policyVersion.size() <= 30));
+    }
+
+    function isValidFilm(data) {
+      return hasOnlyAllowedFields([
+        'id', 'title', 'description', 'genre', 'language', 'durationSeconds',
+        'thumbnailUrl', 'bannerUrl', 'videoUrl', 'videoSourceType',
+        'creatorId', 'creatorName', 'creatorAvatarUrl', 'productionType',
+        'isAiGenerated', 'aiToolsUsed', 'aiPromptNotes', 'copyrightConfirmed',
+        'contentRating', 'contentWarnings', 'isCopyrightOwnerConfirmed',
+        'hasMusicLicensingRights', 'isRestricted', 'restrictionReason',
+        'status', 'rejectionReason', 'viewsCount', 'likesCount',
+        'ratingAverage', 'ratingsCount', 'featured', 'isVerified',
+        'boostPriority', 'createdAt', 'publishedAt'
+      ]) &&
+      hasRequiredFields(['title', 'creatorId', 'videoUrl', 'status']) &&
+      (!('id' in data) || (data.id is string && data.id.size() <= 100)) &&
+      data.title is string && data.title.size() > 0 && data.title.size() <= 150 &&
+      data.creatorId is string && data.creatorId.size() > 0 && data.creatorId.size() <= 128 &&
+      data.videoUrl is string && data.videoUrl.size() > 0 && data.videoUrl.size() <= 1000 &&
+      data.status in ['PENDING', 'APPROVED', 'REJECTED'] &&
+      (!('description' in data) || (data.description is string && data.description.size() <= 2000)) &&
+      (!('genre' in data) || (data.genre is string && data.genre.size() <= 50)) &&
+      (!('language' in data) || (data.language is string && data.language.size() <= 50)) &&
+      (!('durationSeconds' in data) || (data.durationSeconds is number && data.durationSeconds >= 0 && data.durationSeconds <= 86400)) &&
+      (!('thumbnailUrl' in data) || (data.thumbnailUrl is string && data.thumbnailUrl.size() <= 1000)) &&
+      (!('bannerUrl' in data) || (data.bannerUrl is string && data.bannerUrl.size() <= 1000)) &&
+      (!('videoSourceType' in data) || (data.videoSourceType in ['FIREBASE', 'EXTERNAL', 'GOOGLE_DRIVE', 'FUTURE_PROVIDER'])) &&
+      (!('creatorName' in data) || (data.creatorName is string && data.creatorName.size() <= 100)) &&
+      (!('creatorAvatarUrl' in data) || (data.creatorAvatarUrl is string && data.creatorAvatarUrl.size() <= 500)) &&
+      (!('productionType' in data) || (data.productionType is string && data.productionType.size() <= 50)) &&
+      (!('isAiGenerated' in data) || data.isAiGenerated is bool) &&
+      (!('aiToolsUsed' in data) || (data.aiToolsUsed is list && data.aiToolsUsed.size() <= 20)) &&
+      (!('aiPromptNotes' in data) || (data.aiPromptNotes is string && data.aiPromptNotes.size() <= 1000)) &&
+      (!('copyrightConfirmed' in data) || data.copyrightConfirmed is bool) &&
+      (!('contentRating' in data) || (data.contentRating is string && data.contentRating.size() <= 30)) &&
+      (!('contentWarnings' in data) || (data.contentWarnings is list && data.contentWarnings.size() <= 20)) &&
+      (!('isCopyrightOwnerConfirmed' in data) || data.isCopyrightOwnerConfirmed is bool) &&
+      (!('hasMusicLicensingRights' in data) || data.hasMusicLicensingRights is bool) &&
+      (!('isRestricted' in data) || data.isRestricted is bool) &&
+      (!('restrictionReason' in data) || data.restrictionReason == null || (data.restrictionReason is string && data.restrictionReason.size() <= 500)) &&
+      (!('rejectionReason' in data) || data.rejectionReason == null || (data.rejectionReason is string && data.rejectionReason.size() <= 500)) &&
+      (!('viewsCount' in data) || (data.viewsCount is number && data.viewsCount >= 0)) &&
+      (!('likesCount' in data) || (data.likesCount is number && data.likesCount >= 0)) &&
+      (!('ratingAverage' in data) || (data.ratingAverage is number && data.ratingAverage >= 0 && data.ratingAverage <= 5.0)) &&
+      (!('ratingsCount' in data) || (data.ratingsCount is number && data.ratingsCount >= 0)) &&
+      (!('featured' in data) || data.featured is bool) &&
+      (!('isVerified' in data) || data.isVerified is bool) &&
+      (!('boostPriority' in data) || (data.boostPriority is number && data.boostPriority >= 0 && data.boostPriority <= 100)) &&
+      (!('createdAt' in data) || data.createdAt is number) &&
+      (!('publishedAt' in data) || data.publishedAt == null || data.publishedAt is number);
+    }
+
+    function isValidComment(data) {
+      return hasOnlyAllowedFields([
+        'id', 'filmId', 'userId', 'userName', 'userAvatarUrl', 'content', 'createdAt', 'isFlagged'
+      ]) &&
+      hasRequiredFields(['filmId', 'userId', 'content']) &&
+      (!('id' in data) || (data.id is string && data.id.size() <= 100)) &&
+      data.filmId is string && data.filmId.size() > 0 && data.filmId.size() <= 100 &&
+      data.userId is string && data.userId.size() > 0 && data.userId.size() <= 128 &&
+      data.content is string && data.content.size() > 0 && data.content.size() <= 1000 &&
+      (!('userName' in data) || (data.userName is string && data.userName.size() <= 100)) &&
+      (!('userAvatarUrl' in data) || (data.userAvatarUrl is string && data.userAvatarUrl.size() <= 500)) &&
+      (!('createdAt' in data) || data.createdAt is number) &&
+      (!('isFlagged' in data) || data.isFlagged is bool);
+    }
+
+    function isValidLike(data) {
+      return hasOnlyAllowedFields(['userId', 'filmId', 'createdAt']) &&
+      hasRequiredFields(['userId', 'filmId']) &&
+      data.userId is string && data.userId.size() > 0 && data.userId.size() <= 128 &&
+      data.filmId is string && data.filmId.size() > 0 && data.filmId.size() <= 100 &&
+      (!('createdAt' in data) || data.createdAt is number);
+    }
+
+    function isValidRating(data) {
+      return hasOnlyAllowedFields(['id', 'filmId', 'userId', 'rating', 'createdAt']) &&
+      hasRequiredFields(['filmId', 'userId', 'rating']) &&
+      data.userId is string && data.userId.size() > 0 && data.userId.size() <= 128 &&
+      data.filmId is string && data.filmId.size() > 0 && data.filmId.size() <= 100 &&
+      data.rating is number && data.rating >= 1 && data.rating <= 5 &&
+      (!('id' in data) || (data.id is string && data.id.size() <= 150)) &&
+      (!('createdAt' in data) || data.createdAt is number);
+    }
+
+    function isValidFollow(data) {
+      return hasOnlyAllowedFields(['followerId', 'creatorId', 'createdAt']) &&
+      hasRequiredFields(['followerId', 'creatorId']) &&
+      data.followerId is string && data.followerId.size() > 0 && data.followerId.size() <= 128 &&
+      data.creatorId is string && data.creatorId.size() > 0 && data.creatorId.size() <= 128 &&
+      (!('createdAt' in data) || data.createdAt is number);
+    }
+
+    function isValidWatchHistory(data) {
+      return hasOnlyAllowedFields(['id', 'userId', 'filmId', 'watchedAt']) &&
+      hasRequiredFields(['userId', 'filmId']) &&
+      data.userId is string && data.userId.size() > 0 && data.userId.size() <= 128 &&
+      data.filmId is string && data.filmId.size() > 0 && data.filmId.size() <= 100 &&
+      (!('id' in data) || (data.id is string && data.id.size() <= 150)) &&
+      (!('watchedAt' in data) || data.watchedAt is number);
+    }
+
+    function isValidNotification(data) {
+      return hasOnlyAllowedFields([
+        'id', 'userId', 'title', 'message', 'type', 'targetFilmId', 'isRead', 'createdAt'
+      ]) &&
+      hasRequiredFields(['id', 'userId', 'title', 'message', 'type']) &&
+      data.id is string && data.id.size() > 0 && data.id.size() <= 100 &&
+      data.userId is string && data.userId.size() > 0 && data.userId.size() <= 128 &&
+      data.title is string && data.title.size() > 0 && data.title.size() <= 150 &&
+      data.message is string && data.message.size() > 0 && data.message.size() <= 500 &&
+      data.type is string && data.type.size() > 0 && data.type.size() <= 50 &&
+      (!('targetFilmId' in data) || data.targetFilmId == null || (data.targetFilmId is string && data.targetFilmId.size() <= 100)) &&
+      (!('isRead' in data) || data.isRead is bool) &&
+      (!('createdAt' in data) || data.createdAt is number);
+    }
+
+    function isValidReport(data) {
+      return hasOnlyAllowedFields([
+        'id', 'targetType', 'targetId', 'targetTitle', 'reporterId',
+        'reporterEmail', 'reason', 'details', 'status', 'createdAt'
+      ]) &&
+      hasRequiredFields(['targetType', 'targetId', 'reporterId', 'reason']) &&
+      data.targetType in ['FILM', 'COMMENT', 'CREATOR'] &&
+      data.targetId is string && data.targetId.size() > 0 && data.targetId.size() <= 128 &&
+      data.reporterId is string && data.reporterId.size() > 0 && data.reporterId.size() <= 128 &&
+      data.reason is string && data.reason.size() > 0 && data.reason.size() <= 200 &&
+      (!('id' in data) || (data.id is string && data.id.size() <= 100)) &&
+      (!('targetTitle' in data) || (data.targetTitle is string && data.targetTitle.size() <= 150)) &&
+      (!('reporterEmail' in data) || (data.reporterEmail is string && data.reporterEmail.size() <= 100)) &&
+      (!('details' in data) || (data.details is string && data.details.size() <= 1000)) &&
+      (!('status' in data) || data.status in ['PENDING', 'RESOLVED', 'DISMISSED']) &&
+      (!('createdAt' in data) || data.createdAt is number);
+    }
+
+    function isValidCopyrightComplaint(data) {
+      return hasOnlyAllowedFields([
+        'id', 'filmId', 'filmTitle', 'creatorId', 'complainantName', 'complainantEmail',
+        'infringedWorkTitle', 'originalWorkUrl', 'complaintDetails', 'goodFaithDeclaration',
+        'status', 'adminNotes', 'createdAt'
+      ]) &&
+      hasRequiredFields([
+        'filmId', 'creatorId', 'complainantName', 'complainantEmail',
+        'infringedWorkTitle', 'complaintDetails'
+      ]) &&
+      (!('id' in data) || (data.id is string && data.id.size() <= 100)) &&
+      data.filmId is string && data.filmId.size() > 0 && data.filmId.size() <= 100 &&
+      data.creatorId is string && data.creatorId.size() > 0 && data.creatorId.size() <= 128 &&
+      data.complainantName is string && data.complainantName.size() > 0 && data.complainantName.size() <= 100 &&
+      data.complainantEmail is string && data.complainantEmail.size() > 0 && data.complainantEmail.size() <= 100 &&
+      data.infringedWorkTitle is string && data.infringedWorkTitle.size() > 0 && data.infringedWorkTitle.size() <= 200 &&
+      data.complaintDetails is string && data.complaintDetails.size() > 0 && data.complaintDetails.size() <= 3000 &&
+      (!('filmTitle' in data) || (data.filmTitle is string && data.filmTitle.size() <= 150)) &&
+      (!('originalWorkUrl' in data) || (data.originalWorkUrl is string && data.originalWorkUrl.size() <= 1000)) &&
+      (!('goodFaithDeclaration' in data) || data.goodFaithDeclaration is bool) &&
+      (!('status' in data) || data.status in ['PENDING', 'UNDER_REVIEW', 'RESOLVED_RESTRICTED', 'DISMISSED']) &&
+      (!('adminNotes' in data) || data.adminNotes == null || (data.adminNotes is string && data.adminNotes.size() <= 1000)) &&
+      (!('createdAt' in data) || data.createdAt is number);
+    }
+
+    function isValidPayoutRequest(data) {
+      return hasOnlyAllowedFields([
+        'id', 'creatorId', 'creatorName', 'creatorEmail', 'upiId',
+        'amountInr', 'status', 'monthLabel', 'requestedAt'
+      ]) &&
+      hasRequiredFields(['creatorId', 'upiId', 'amountInr']) &&
+      (!('id' in data) || (data.id is string && data.id.size() <= 100)) &&
+      data.creatorId is string && data.creatorId.size() > 0 && data.creatorId.size() <= 128 &&
+      data.upiId is string && data.upiId.size() >= 3 && data.upiId.size() <= 100 &&
+      data.amountInr is number && data.amountInr >= 0 &&
+      (!('creatorName' in data) || (data.creatorName is string && data.creatorName.size() <= 100)) &&
+      (!('creatorEmail' in data) || (data.creatorEmail is string && data.creatorEmail.size() <= 100)) &&
+      (!('status' in data) || data.status in ['PENDING', 'DISBURSED', 'REJECTED']) &&
+      (!('monthLabel' in data) || (data.monthLabel is string && data.monthLabel.size() <= 50)) &&
+      (!('requestedAt' in data) || data.requestedAt is number);
+    }
+
+    function isValidViewEvent(data) {
+      return hasOnlyAllowedFields([
+        'id', 'filmId', 'creatorId', 'viewerId',
+        'watchDurationSeconds', 'totalDurationSeconds', 'qualified', 'timestamp'
+      ]) &&
+      hasRequiredFields(['filmId', 'viewerId']) &&
+      (!('id' in data) || (data.id is string && data.id.size() <= 150)) &&
+      data.filmId is string && data.filmId.size() > 0 && data.filmId.size() <= 100 &&
+      data.viewerId is string && data.viewerId.size() > 0 && data.viewerId.size() <= 128 &&
+      (!('creatorId' in data) || (data.creatorId is string && data.creatorId.size() <= 128)) &&
+      (!('watchDurationSeconds' in data) || data.watchDurationSeconds is number) &&
+      (!('totalDurationSeconds' in data) || data.totalDurationSeconds is number) &&
+      (!('qualified' in data) || data.qualified is bool) &&
+      (!('timestamp' in data) || data.timestamp is number);
+    }
+
+    // ===============================================================
+    // Rules by Collection
+    // ===============================================================
+
+    // --- USERS COLLECTION ---
+    match /users/{userId} {
+      // Public read for creator profiles, usernames, and community metrics
+      allow read: if true;
+
+      // User creates own profile. Non-admins cannot set role to ADMIN.
+      allow create: if isAuthenticated() &&
+        isOwner(userId) &&
+        isValidUser(request.resource.data) &&
+        (isAdmin() || (!('role' in request.resource.data) || request.resource.data.role in ['VIEWER', 'CREATOR']));
+
+      // User updates own profile (cannot escalate to ADMIN). Admin updates anything.
+      // Other users can only increment community counters (followersCount, referralCount, qualified views).
+      allow update: if isAuthenticated() &&
+        isValidUser(request.resource.data) && (
+          isAdmin() ||
+          (
+            isOwner(userId) &&
+            uidNotModified() &&
+            areImmutableFieldsUnchanged(['createdAt']) &&
+            (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['role']) ||
+             request.resource.data.role in ['VIEWER', 'CREATOR'])
+          ) ||
+          (
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'followersCount', 'referralCount', 'monthlyQualifiedViews', 'activeQualifiedViews', 'approvedFilmsCount'
+            ]) &&
+            areImmutableFieldsUnchanged([
+              'uid', 'email', 'role', 'displayName', 'avatarUrl', 'bio', 'isDeleted', 'isSuspended', 'createdAt'
+            ])
+          )
+        );
+
+      allow delete: if isOwner(userId) || isAdmin();
+    }
+
+    // --- FILMS COLLECTION ---
+    match /films/{filmId} {
+      // Public read for approved, non-restricted films. Creator and Admin can read all.
+      allow read: if (
+        resource.data.status == 'APPROVED' &&
+        (!('isRestricted' in resource.data) || resource.data.isRestricted != true)
+      ) || (
+        isAuthenticated() && (
+          resource.data.creatorId == request.auth.uid ||
+          isAdmin()
+        )
+      );
+
+      // Authenticated creators can submit films with PENDING status.
+      // Admins can upload directly with approved status.
+      allow create: if isAuthenticated() &&
+        isValidFilm(request.resource.data) && (
+          isAdmin() ||
+          (
+            request.resource.data.creatorId == request.auth.uid &&
+            request.resource.data.status == 'PENDING' &&
+            (!('isRestricted' in request.resource.data) || request.resource.data.isRestricted == false) &&
+            (!('featured' in request.resource.data) || request.resource.data.featured == false) &&
+            (!('boostPriority' in request.resource.data) || request.resource.data.boostPriority == 0) &&
+            (!('isVerified' in request.resource.data) || request.resource.data.isVerified == false)
+          )
+        );
+
+      // Admin can update all fields.
+      // Creator can update metadata, but CANNOT self-approve or alter featured/boostPriority/isRestricted.
+      // Authenticated viewers can update view/like/rating counters without modifying film metadata.
+      allow update: if isAuthenticated() &&
+        isValidFilm(request.resource.data) && (
+          isAdmin() ||
+          (
+            resource.data.creatorId == request.auth.uid &&
+            request.resource.data.creatorId == resource.data.creatorId &&
+            areImmutableFieldsUnchanged(['id', 'createdAt', 'creatorId', 'isRestricted', 'boostPriority', 'featured', 'isVerified']) &&
+            (request.resource.data.status != 'APPROVED' || resource.data.status == 'APPROVED')
+          ) ||
+          (
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'viewsCount', 'likesCount', 'ratingAverage', 'ratingsCount'
+            ]) &&
+            areImmutableFieldsUnchanged([
+              'id', 'title', 'description', 'genre', 'language', 'durationSeconds',
+              'thumbnailUrl', 'bannerUrl', 'videoUrl', 'videoSourceType',
+              'creatorId', 'creatorName', 'status', 'featured', 'isVerified',
+              'boostPriority', 'isRestricted', 'createdAt'
+            ])
+          )
+        );
+
+      allow delete: if isAuthenticated() && (
+        resource.data.creatorId == request.auth.uid ||
+        isAdmin()
+      );
+    }
+
+    // --- COMMENTS COLLECTION ---
+    match /comments/{commentId} {
+      allow read: if true;
+
+      allow create: if isAuthenticated() &&
+        isValidComment(request.resource.data) &&
+        request.resource.data.userId == request.auth.uid;
+
+      allow update: if isAuthenticated() &&
+        isValidComment(request.resource.data) && (
+          isAdmin() ||
+          (
+            resource.data.userId == request.auth.uid &&
+            request.resource.data.userId == resource.data.userId &&
+            areImmutableFieldsUnchanged(['id', 'filmId', 'userId', 'createdAt'])
+          ) ||
+          (
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isFlagged']) &&
+            request.resource.data.isFlagged == true &&
+            areImmutableFieldsUnchanged(['id', 'filmId', 'userId', 'content', 'createdAt'])
+          )
+        );
+
+      allow delete: if isAuthenticated() && (
+        resource.data.userId == request.auth.uid ||
+        isAdmin()
+      );
+    }
+
+    // --- LIKES COLLECTION ---
+    match /likes/{likeId} {
+      allow read: if true;
+
+      allow create: if isAuthenticated() &&
+        isValidLike(request.resource.data) &&
+        request.resource.data.userId == request.auth.uid;
+
+      allow update: if isAuthenticated() &&
+        isValidLike(request.resource.data) &&
+        resource.data.userId == request.auth.uid &&
+        request.resource.data.userId == request.auth.uid;
+
+      allow delete: if isAuthenticated() && (
+        resource.data.userId == request.auth.uid ||
+        isAdmin()
+      );
+    }
+
+    // --- RATINGS COLLECTION ---
+    match /ratings/{ratingId} {
+      allow read: if true;
+
+      allow create: if isAuthenticated() &&
+        isValidRating(request.resource.data) &&
+        request.resource.data.userId == request.auth.uid;
+
+      allow update: if isAuthenticated() &&
+        isValidRating(request.resource.data) &&
+        resource.data.userId == request.auth.uid &&
+        request.resource.data.userId == request.auth.uid &&
+        areImmutableFieldsUnchanged(['filmId', 'userId']);
+
+      allow delete: if isAuthenticated() && (
+        resource.data.userId == request.auth.uid ||
+        isAdmin()
+      );
+    }
+
+    // --- FOLLOWS COLLECTION ---
+    match /follows/{followId} {
+      allow read: if true;
+
+      allow create: if isAuthenticated() &&
+        isValidFollow(request.resource.data) &&
+        request.resource.data.followerId == request.auth.uid;
+
+      allow update: if isAuthenticated() &&
+        isValidFollow(request.resource.data) &&
+        resource.data.followerId == request.auth.uid &&
+        request.resource.data.followerId == request.auth.uid;
+
+      allow delete: if isAuthenticated() && (
+        resource.data.followerId == request.auth.uid ||
+        isAdmin()
+      );
+    }
+
+    // --- WATCH HISTORY COLLECTION ---
+    match /watch_history/{historyId} {
+      allow read: if isAuthenticated() && (
+        resource.data.userId == request.auth.uid ||
+        isAdmin()
+      );
+
+      allow create: if isAuthenticated() &&
+        isValidWatchHistory(request.resource.data) &&
+        request.resource.data.userId == request.auth.uid;
+
+      allow update: if isAuthenticated() &&
+        isValidWatchHistory(request.resource.data) &&
+        resource.data.userId == request.auth.uid &&
+        request.resource.data.userId == request.auth.uid;
+
+      allow delete: if isAuthenticated() && (
+        resource.data.userId == request.auth.uid ||
+        isAdmin()
+      );
+    }
+
+    // --- NOTIFICATIONS COLLECTION ---
+    match /notifications/{notifId} {
+      allow read: if isAuthenticated() && (
+        resource.data.userId == request.auth.uid ||
+        isAdmin()
+      );
+
+      allow create: if isAuthenticated() &&
+        isValidNotification(request.resource.data);
+
+      allow update: if isAuthenticated() &&
+        isValidNotification(request.resource.data) && (
+          isAdmin() ||
+          (
+            resource.data.userId == request.auth.uid &&
+            request.resource.data.userId == resource.data.userId &&
+            areImmutableFieldsUnchanged(['id', 'userId', 'title', 'message', 'type', 'targetFilmId', 'createdAt'])
+          )
+        );
+
+      allow delete: if isAuthenticated() && (
+        resource.data.userId == request.auth.uid ||
+        isAdmin()
+      );
+    }
+
+    // --- REPORTS COLLECTION ---
+    match /reports/{reportId} {
+      allow read: if isAuthenticated() && (
+        isAdmin() ||
+        resource.data.reporterId == request.auth.uid ||
+        ('reporterEmail' in resource.data && 'email' in request.auth.token && resource.data.reporterEmail == request.auth.token.email)
+      );
+
+      allow create: if isAuthenticated() &&
+        isValidReport(request.resource.data) &&
+        (request.resource.data.reporterId == request.auth.uid || isAdmin()) &&
+        (!('status' in request.resource.data) || request.resource.data.status == 'PENDING');
+
+      allow update: if isAdmin() && isValidReport(request.resource.data);
+
+      allow delete: if isAdmin();
+    }
+
+    // --- COPYRIGHT COMPLAINTS COLLECTION ---
+    match /copyright_complaints/{complaintId} {
+      allow read: if isAuthenticated() && (
+        isAdmin() ||
+        resource.data.creatorId == request.auth.uid ||
+        ('complainantEmail' in resource.data && 'email' in request.auth.token && resource.data.complainantEmail == request.auth.token.email) ||
+        ('userId' in resource.data && resource.data.userId == request.auth.uid)
+      );
+
+      allow create: if isAuthenticated() &&
+        isValidCopyrightComplaint(request.resource.data) &&
+        (isAdmin() || (!('status' in request.resource.data) || request.resource.data.status == 'PENDING'));
+
+      allow update: if isAdmin() && isValidCopyrightComplaint(request.resource.data);
+
+      allow delete: if isAdmin();
+    }
+
+    // --- PAYOUT REQUESTS COLLECTION ---
+    match /payout_requests/{payoutId} {
+      allow read: if isAuthenticated() && (
+        resource.data.creatorId == request.auth.uid ||
+        isAdmin()
+      );
+
+      allow create: if isAuthenticated() &&
+        isValidPayoutRequest(request.resource.data) &&
+        request.resource.data.creatorId == request.auth.uid &&
+        (!('status' in request.resource.data) || request.resource.data.status == 'PENDING');
+
+      allow update: if isAdmin() && isValidPayoutRequest(request.resource.data);
+
+      allow delete: if isAdmin();
+    }
+
+    // --- VIEW EVENTS COLLECTION ---
+    match /view_events/{eventId} {
+      allow read: if isAuthenticated() && (
+        isAdmin() ||
+        resource.data.viewerId == request.auth.uid ||
+        resource.data.creatorId == request.auth.uid
+      );
+
+      allow create: if isAuthenticated() &&
+        isValidViewEvent(request.resource.data) &&
+        request.resource.data.viewerId == request.auth.uid;
+
+      allow update, delete: if isAdmin();
+    }
+
+    // --- METADATA (Catalog sync) ---
+    match /metadata/{docId} {
+      allow read: if true;
+      allow write: if isAuthenticated();
+    }
+
+    // --- PLATFORM SETTINGS & APP CONFIG (Admin only writes) ---
+    match /platform_settings/{settingId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /app_config/{configId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+  }
+}

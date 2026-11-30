@@ -1,0 +1,235 @@
+<resources>
+    <string name="app_name">Cinemora</string>
+    <string name="tagline">Where Your Film Deserves a Screen</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_discover">Discover</string>
+    <string name="nav_create">Create</string>
+    <string name="nav_activity">Activity</string>
+    <string name="nav_profile">Profile</string>
+    <string name="nav_admin">Admin</string>
+
+    <!-- Badges & AI Transparency -->
+    <string name="badge_verified_ai">✓ VERIFIED CINEMA</string>
+    <string name="badge_verified_ai_desc">Reviewed and approved by the Cinemora moderation team.</string>
+    <string name="label_ai_generated">AI Generated</string>
+    <string name="label_ai_tools">AI Tools &amp; Models</string>
+    <string name="label_ai_notes">AI Workflow &amp; Prompts</string>
+
+    <!-- Categories & Carousels -->
+    <string name="cat_trending">🔥 Trending Now</string>
+    <string name="cat_new_releases">✨ New Releases</string>
+    <string name="cat_featured">🎬 Featured Films</string>
+    <string name="cat_indian_ai">🇮🇳 Indian Cinema</string>
+    <string name="cat_scifi">🚀 Sci-Fi</string>
+    <string name="cat_horror">👻 Horror</string>
+    <string name="cat_comedy">😂 Comedy</string>
+    <string name="cat_drama">❤️ Drama</string>
+    <string name="cat_fantasy">🌌 Fantasy</string>
+    <string name="cat_animation">🎨 Animation</string>
+
+    <!-- Home & Actions -->
+    <string name="btn_watch_now">Watch Now</string>
+    <string name="btn_watch_film">WATCH FILM</string>
+    <string name="btn_preview">Preview</string>
+    <string name="btn_explore">Explore All</string>
+    <string name="btn_follow">Follow</string>
+    <string name="btn_following">Following</string>
+    <string name="btn_share">Share</string>
+    <string name="btn_report">Report</string>
+    <string name="btn_like">Like</string>
+    <string name="btn_liked">Liked</string>
+
+    <!-- Video Player -->
+    <string name="player_loading">Loading cinematic stream…</string>
+    <string name="player_buffering">Buffering…</string>
+    <string name="player_error">Unable to play this film stream. Tap to retry.</string>
+    <string name="player_retry">Retry Playback</string>
+    <string name="player_seek_forward">+10s</string>
+    <string name="player_seek_backward">-10s</string>
+    <string name="player_qualified_view_recorded">Qualified view registered</string>
+
+    <!-- Comments -->
+    <string name="comments_title">Comments</string>
+    <string name="comments_add_hint">Add a thoughtful comment…</string>
+    <string name="comments_post">Post</string>
+    <string name="comments_delete">Delete</string>
+    <string name="comments_flag">Report comment</string>
+    <string name="comments_empty">No comments yet. Be the first to share your thoughts!</string>
+    <string name="comments_spam_warning">Please keep comments constructive and respectful.</string>
+
+    <!-- Discover & Search -->
+    <string name="search_hint">Search films, creators, genres, languages…</string>
+    <string name="filter_all">All</string>
+    <string name="filter_sort_by">Sort by</string>
+    <string name="filter_trending">Trending</string>
+    <string name="filter_newest">Newest</string>
+    <string name="filter_most_watched">Most Watched</string>
+    <string name="filter_most_liked">Most Liked</string>
+    <string name="filter_duration">Duration</string>
+    <string name="filter_duration_short">&lt; 5 min</string>
+    <string name="filter_duration_medium">5–15 min</string>
+    <string name="filter_duration_long">15+ min</string>
+    <string name="filter_language">Language</string>
+    <string name="filter_clear">Clear Filters</string>
+    <string name="search_no_results">No films match your search. Try different keywords or filters.</string>
+
+    <!-- Creator Studio -->
+    <string name="creator_studio_title">Creator Studio</string>
+    <string name="creator_stat_total_views">Total Views</string>
+    <string name="creator_stat_followers">Followers</string>
+    <string name="creator_stat_likes">Total Likes</string>
+    <string name="creator_stat_watch_time">Watch Time</string>
+    <string name="creator_stat_films">Published Films</string>
+    <string name="creator_submit_film_btn">Submit New Film</string>
+    <string name="creator_submissions_title">Film Submissions</string>
+    <string name="creator_status_pending">PENDING REVIEW</string>
+    <string name="creator_status_approved">APPROVED</string>
+    <string name="creator_status_rejected">REJECTED</string>
+    <string name="creator_rejection_reason">Reason for rejection:</string>
+
+    <!-- Film Submission Form -->
+    <string name="form_submit_title">Submit Film</string>
+    <string name="form_field_title">Film Title</string>
+    <string name="form_field_title_hint">e.g. Echoes of Kepler-22b</string>
+    <string name="form_field_description">Synopsis / Description</string>
+    <string name="form_field_description_hint">Describe the story, theme, and cinematic vision…</string>
+    <string name="form_field_genre">Genre</string>
+    <string name="form_field_language">Language / Audio</string>
+    <string name="form_field_duration">Duration (seconds)</string>
+    <string name="form_field_thumbnail">Poster / Thumbnail URL</string>
+    <string name="form_field_thumbnail_hint">https://… (Direct image URL or Firebase Storage)</string>
+    <string name="form_field_video">Video Stream URL</string>
+    <string name="form_field_video_hint">Direct MP4/HLS link, Google Drive share link, or storage URL</string>
+    <string name="form_field_video_source">Video Source Type</string>
+    <string name="form_field_ai_tools">AI Tools Used (comma separated)</string>
+    <string name="form_field_ai_tools_hint">e.g. Sora, Runway Gen-3, Midjourney v6, Kling AI, ElevenLabs</string>
+    <string name="form_field_ai_notes">Prompt &amp; Generation Methodology</string>
+    <string name="form_field_ai_notes_hint">Briefly explain workflow, key prompts, or post-processing pipeline</string>
+
+    <!-- Submission Declarations -->
+    <string name="declaration_1">☑ I created or have full permission to publish this film.</string>
+    <string name="declaration_2">☑ I understand that copyrighted or infringing material will be rejected.</string>
+    <string name="declaration_3">☑ I understand that this film is AI-generated and will be labeled accordingly.</string>
+    <string name="form_submit_action">Submit for Moderation</string>
+    <string name="form_validation_error">Please complete all required fields and accept declarations.</string>
+    <string name="form_submission_success">Film submitted successfully! Our curation team will review it shortly.</string>
+
+    <!-- Admin Moderation -->
+    <string name="admin_title">Cinemora Admin Moderation</string>
+    <string name="admin_tab_dashboard">Dashboard</string>
+    <string name="admin_tab_pending">Pending Films</string>
+    <string name="admin_tab_approved">Approved Films</string>
+    <string name="admin_tab_rejected">Rejected Films</string>
+    <string name="admin_tab_reports">Reports</string>
+    <string name="admin_tab_settings">Settings</string>
+    <string name="admin_tab_add_film">Add Film</string>
+
+    <string name="admin_kpi_users">Total Users</string>
+    <string name="admin_kpi_creators">Creators</string>
+    <string name="admin_kpi_films">Published Films</string>
+    <string name="admin_kpi_pending">Pending Review</string>
+    <string name="admin_kpi_views">Total Views</string>
+    <string name="admin_kpi_likes">Total Likes</string>
+    <string name="admin_kpi_reports">Pending Reports</string>
+
+    <string name="admin_btn_approve">APPROVE</string>
+    <string name="admin_btn_reject">REJECT</string>
+    <string name="admin_btn_unpublish">Unpublish</string>
+    <string name="admin_btn_delete">Delete</string>
+    <string name="admin_btn_edit">Edit</string>
+    <string name="admin_reject_dialog_title">Reject Submission</string>
+    <string name="admin_reject_reason_prompt">Select primary reason for rejection:</string>
+    <string name="admin_reason_copyright">Copyright concern / Unauthorized IP</string>
+    <string name="admin_reason_quality">Poor audio/video production quality</string>
+    <string name="admin_reason_missing_info">Missing or incomplete AI disclosure</string>
+    <string name="admin_reason_guidelines">Community guidelines violation</string>
+    <string name="admin_reason_misleading">Misleading or fraudulent content</string>
+    <string name="admin_reason_missing_intro">Missing official Cinemora intro video at beginning of film</string>
+    <string name="admin_reason_other">Other (policy violation)</string>
+
+    <!-- Official Cinemora Intro Video -->
+    <string name="intro_video_card_title">Official Cinemora Intro Video</string>
+    <string name="intro_video_card_badge">MANDATORY FOR ALL FILMS</string>
+    <string name="intro_video_card_desc">Every film submitted on Cinemora MUST include our official Cinemora brand intro video at the very beginning (00:00). Any film submitted without this intro will be strictly rejected during admin review.</string>
+    <string name="intro_video_download_btn">Download Official Intro (1080p MP4)</string>
+    <string name="intro_video_download_note">Direct high-speed download to your device • No Google Drive account needed</string>
+    <string name="intro_video_declaration">I confirm that I have added the official Cinemora Intro video at the very beginning of this film (mandatory for approval).</string>
+
+    <!-- Platform Settings -->
+    <string name="admin_settings_view_threshold">Qualified View Threshold (Seconds)</string>
+    <string name="admin_settings_view_percent">Qualified View Threshold (Percent)</string>
+    <string name="admin_settings_save">Save Platform Configuration</string>
+
+    <!-- Activity & Notifications -->
+    <string name="activity_title">Activity &amp; Notifications</string>
+    <string name="activity_empty">No notifications yet. Activity will appear here.</string>
+    <string name="activity_mark_all_read">Mark all as read</string>
+
+    <!-- Profile -->
+    <string name="profile_title">Profile</string>
+    <string name="profile_tab_liked">Liked Films</string>
+    <string name="profile_tab_history">Watch History</string>
+    <string name="profile_tab_my_films">My Films</string>
+    <string name="profile_btn_creator_upgrade">Become a Creator</string>
+    <string name="profile_creator_badge">Verified Creator</string>
+    <string name="profile_followers_count">%d Followers</string>
+    <string name="profile_following_count">%d Following</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_account">Account Information</string>
+    <string name="settings_notifications">Push &amp; In-App Notifications</string>
+    <string name="settings_appearance">Appearance (Dark Cinematic Theme)</string>
+    <string name="settings_language">Language (English)</string>
+    <string name="settings_privacy">Privacy Policy</string>
+    <string name="settings_terms">Terms of Service</string>
+    <string name="settings_community">Community Guidelines</string>
+    <string name="settings_copyright">Copyright &amp; DMCA Policy</string>
+    <string name="settings_sign_out">Log Out</string>
+    <string name="settings_delete_account">Delete Account</string>
+    <string name="settings_admin_area">Admin Dashboard</string>
+
+    <!-- Authentication -->
+    <string name="auth_title">Welcome to Cinemora</string>
+    <string name="auth_subtitle">Create, Connect, Be Seen</string>
+    <string name="auth_email_signin">Sign In with Email</string>
+    <string name="auth_email_signup">Create New Account</string>
+    <string name="auth_email_label">Email address</string>
+    <string name="auth_password_label">Password</string>
+    <string name="auth_display_name_label">Display Name / Creator Handle</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_welcome">Cinemora</string>
+    <string name="onboarding_subtitle">Create, Connect, Be Seen</string>
+    <string name="onboarding_interests_title">What genres ignite your imagination?</string>
+    <string name="onboarding_interests_desc">Choose your favorite cinematic worlds to personalize your discovery feed.</string>
+    <string name="onboarding_btn_start">Start Watching</string>
+    <string name="onboarding_btn_skip">Skip for now</string>
+
+    <!-- Reporting -->
+    <string name="report_title">Report Content</string>
+    <string name="report_reason_copyright">Copyright or Intellectual Property</string>
+    <string name="report_reason_misleading">Misleading claim (e.g. false claim of real footage)</string>
+    <string name="report_reason_inappropriate">Inappropriate / Graphic content</string>
+    <string name="report_reason_spam">Spam or promotional abuse</string>
+    <string name="report_reason_harassment">Harassment or abusive behavior</string>
+    <string name="report_reason_other">Other issue</string>
+    <string name="report_details_hint">Provide any additional context or proof…</string>
+    <string name="report_submit">Submit Report</string>
+    <string name="report_success">Report received. Our moderation team will investigate.</string>
+
+    <!-- Empty States -->
+    <string name="empty_films">No films available right now. Check back soon!</string>
+    <string name="empty_followers">No followers yet. Publish great films to build an audience!</string>
+    <string name="empty_liked">You have not liked any films yet.</string>
+    <string name="empty_history">Your watch history is empty. Start discovering!</string>
+    <string name="empty_pending">No pending film submissions in queue.</string>
+    <string name="empty_reports">No moderation reports pending review.</string>
+
+    <!-- General Errors -->
+    <string name="error_network">No internet connection. Please check your network.</string>
+    <string name="error_generic">Something went wrong. Please try again.</string>
+    <string name="error_unauthorized">You are not authorized to perform this action.</string>
+</resources>
