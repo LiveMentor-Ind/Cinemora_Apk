@@ -59,6 +59,111 @@ object CineAdManager {
         showNextSponsorAd(config, onDirectSponsorRequired, fallback = onAdFinished)
     }
 
+    /**
+     * Unified Age-Targeted Pre-Roll & Mid-Roll launcher supporting BOTH:
+     * - Programmatic VAST XML Ad Networks (vastTagAllAges / vastTag18Plus)
+     * - Direct Sponsor Video Pool (filtered by user age and admin ageAudienceMode)
+     */
+    fun showPreRollAdResolved(
+        userAge: Int,
+        isAdultFilm: Boolean,
+        onAdReady: (ResolvedPlayableAd) -> Unit,
+        onAdFinished: () -> Unit
+    ) {
+        val config = _adConfig.value
+        if (!config.isAdsEnabled) {
+            onAdFinished()
+            return
+        }
+        watchAttemptCounter.incrementAndGet()
+        CoroutineScope(Dispatchers.Main).launch {
+            val resolved = resolveAdPlan(userAge = userAge, isAdultFilm = isAdultFilm, isMidRoll = false)
+            if (resolved != null) {
+                onAdReady(resolved)
+            } else {
+                onAdFinished()
+            }
+        }
+    }
+
+    suspend fun resolveAdPlan(
+        userAge: Int,
+        isAdultFilm: Boolean,
+        isMidRoll: Boolean = false
+    ): ResolvedPlayableAd? {
+        val config = _adConfig.value
+        if (!config.isAdsEnabled) return null
+
+        val isAdultViewer = userAge >= 18
+        val audienceMode = config.adAudienceMode.ifBlank { "AUTO_AGE" }
+        val sourceMode = config.adSourceMode.ifBlank {
+            if (config.enableDirectSponsor) "BOTH" else "VAST_ONLY"
+        }
+
+        val rawSponsors = config.sponsorAds.filter { it.enabled && it.videoUrl.isNotBlank() }
+        val eligibleSponsors = rawSponsors.filter { ad ->
+            val ag = ad.ageGroup.ifBlank { "ALL_AGES" }
+            if (!isAdultViewer) {
+                // Strict minor protection: under-18 accounts NEVER see ADULTS_ONLY ads
+                ag == "ALL_AGES" || ag == "BOTH"
+            } else {
+                when (audienceMode) {
+                    "ALL_AGES_ONLY" -> ag == "ALL_AGES" || ag == "BOTH"
+                    "ADULTS_ONLY" -> ag == "ADULTS_ONLY" || ag == "BOTH"
+                    else -> true // AUTO_AGE or BOTH for verified 18+ users
+                }
+            }
+        }
+
+        val vastAll = config.vastTagAllAges.trim()
+        val vast18 = config.vastTag18Plus.trim()
+        val chosenVastUrl = when {
+            !isAdultViewer || audienceMode == "ALL_AGES_ONLY" -> vastAll
+            audienceMode == "ADULTS_ONLY" -> vast18
+            else -> listOf(vastAll, vast18).filter { it.isNotBlank() }.randomOrNull() ?: ""
+        }
+
+        val canDirect = sourceMode != "VAST_ONLY" && config.enableDirectSponsor && eligibleSponsors.isNotEmpty()
+        val canVast = sourceMode != "DIRECT_ONLY" && chosenVastUrl.startsWith("https://")
+
+        if (!canDirect && !canVast) return null
+
+        val preferVast = canVast && (sourceMode == "VAST_ONLY" || !canDirect || Math.random() < 0.5)
+        if (preferVast) {
+            val vastAd = VastAdResolver.resolveVastTag(chosenVastUrl, isMidRoll = isMidRoll)
+            if (vastAd != null) return vastAd
+        }
+
+        if (canDirect) {
+            val selected = pickSponsorFromPool(eligibleSponsors) ?: return null
+            return selected.toResolvedPlayableAd(isMidRoll = isMidRoll)
+        }
+        return null
+    }
+
+    private fun pickSponsorFromPool(pool: List<CineSponsorAd>): CineSponsorAd? {
+        if (pool.isEmpty()) return null
+        if (pool.size == 1) {
+            lastPlayedAdId = pool.first().id
+            return pool.first()
+        }
+        val eligible = pool.filter { it.id != lastPlayedAdId }
+        val selected = (if (eligible.isNotEmpty()) eligible else pool).random()
+        lastPlayedAdId = selected.id
+        return selected
+    }
+
+    fun CineSponsorAd.toResolvedPlayableAd(isMidRoll: Boolean = false): ResolvedPlayableAd =
+        ResolvedPlayableAd(
+            id = id,
+            title = title,
+            mediaUrl = videoUrl,
+            targetUrl = targetUrl,
+            skipSeconds = skipSeconds.coerceIn(0, 30),
+            isVast = false,
+            isMidRoll = isMidRoll
+        )
+
     private fun showNextSponsorAd(
         config: CineAdConfig,
         onDirectSponsorRequired: (CineSponsorAd) -> Unit,

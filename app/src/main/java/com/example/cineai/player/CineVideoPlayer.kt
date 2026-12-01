@@ -222,6 +222,7 @@ fun CineVideoPlayer(
     film: Film,
     modifier: Modifier = Modifier,
     autoPlay: Boolean = true,
+    externalPaused: Boolean = false,
     viewThresholdSeconds: Int = 15,
     onQualifiedView: (String) -> Unit = {},
     isFullscreen: Boolean = false,
@@ -237,6 +238,7 @@ fun CineVideoPlayer(
         GoogleDriveCinemaPlayer(
             film = film,
             modifier = modifier.fillMaxSize(),
+            externalPaused = externalPaused,
             viewThresholdSeconds = viewThresholdSeconds,
             onQualifiedView = onQualifiedView,
             isFullscreen = isFullscreen,
@@ -248,6 +250,7 @@ fun CineVideoPlayer(
         NativeExoPlayerCinemaPlayer(
             film = film,
             autoPlay = autoPlay,
+            externalPaused = externalPaused,
             viewThresholdSeconds = viewThresholdSeconds,
             onQualifiedView = onQualifiedView,
             isFullscreen = isFullscreen,
@@ -268,6 +271,7 @@ fun CineVideoPlayer(
 fun GoogleDriveCinemaPlayer(
     film: Film,
     modifier: Modifier = Modifier,
+    externalPaused: Boolean = false,
     viewThresholdSeconds: Int = 15,
     onQualifiedView: (String) -> Unit = {},
     isFullscreen: Boolean = false,
@@ -301,6 +305,15 @@ fun GoogleDriveCinemaPlayer(
     LaunchedEffect(previewUrl) {
         delay(600)
         isLoading = false
+    }
+
+    LaunchedEffect(externalPaused, webViewInstance) {
+        val wv = webViewInstance ?: return@LaunchedEffect
+        if (externalPaused) {
+            wv.evaluateJavascript("document.querySelectorAll('video').forEach(v=>v.pause());", null)
+        } else {
+            wv.evaluateJavascript("document.querySelectorAll('video').forEach(v=>v.play());", null)
+        }
     }
 
     LaunchedEffect(fillFeedbackMessage) {
@@ -849,6 +862,7 @@ fun NativeExoPlayerCinemaPlayer(
     film: Film,
     modifier: Modifier = Modifier,
     autoPlay: Boolean = true,
+    externalPaused: Boolean = false,
     viewThresholdSeconds: Int = 15,
     onQualifiedView: (String) -> Unit = {},
     isFullscreen: Boolean = false,
@@ -1018,6 +1032,14 @@ fun NativeExoPlayerCinemaPlayer(
                 exoPlayer.clearMediaItems()
                 exoPlayer.release()
             } catch (_: Exception) {}
+        }
+    }
+
+    LaunchedEffect(externalPaused, exoPlayer) {
+        if (externalPaused) {
+            exoPlayer.pause()
+        } else if (autoPlay) {
+            exoPlayer.play()
         }
     }
 

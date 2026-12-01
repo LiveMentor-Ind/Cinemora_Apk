@@ -82,7 +82,7 @@ fun CineApp(
 
     val context = androidx.compose.ui.platform.LocalContext.current
     val activity = context as? android.app.Activity
-    var activeSponsorAd by remember { mutableStateOf<com.example.cineai.data.model.CineSponsorAd?>(null) }
+    var activeResolvedAd by remember { mutableStateOf<com.example.cineai.ads.ResolvedPlayableAd?>(null) }
     var pendingWatchFilmId by remember { mutableStateOf<String?>(null) }
 
     val playMovieDirectly: (String) -> Unit = { targetFilmId ->
@@ -92,12 +92,15 @@ fun CineApp(
     val requestWatchFilmWithAd: (String) -> Unit = { targetFilmId ->
         if (activity != null) {
             val film = filmRepo.getFilmById(targetFilmId)
-            com.example.cineai.ads.CineAdManager.showPreRollAd(
-                activity = activity,
-                filmTitle = film?.title ?: "Film",
-                onDirectSponsorRequired = { sponsorAd ->
+            val isAdultFilm = film?.contentRating?.contains("18", ignoreCase = true) == true ||
+                film?.contentRating == "A"
+            val userAge = currentUser?.age ?: 0
+            com.example.cineai.ads.CineAdManager.showPreRollAdResolved(
+                userAge = userAge,
+                isAdultFilm = isAdultFilm,
+                onAdReady = { ad ->
                     pendingWatchFilmId = targetFilmId
-                    activeSponsorAd = sponsorAd
+                    activeResolvedAd = ad
                 },
                 onAdFinished = {
                     playMovieDirectly(targetFilmId)
@@ -141,13 +144,13 @@ fun CineApp(
         currentDestination
     }
 
-    // Direct Sponsor Pre-Roll Overlay Dialog
-    activeSponsorAd?.let { sponsor ->
+    // Direct Sponsor & VAST Pre-Roll Overlay Dialog
+    activeResolvedAd?.let { resolved ->
         com.example.cineai.ads.DirectSponsorAdDialog(
-            sponsorAd = sponsor,
+            resolvedAd = resolved,
             onAdFinished = {
                 val filmToPlay = pendingWatchFilmId
-                activeSponsorAd = null
+                activeResolvedAd = null
                 pendingWatchFilmId = null
                 if (filmToPlay != null) {
                     playMovieDirectly(filmToPlay)

@@ -37,6 +37,7 @@ import androidx.media3.ui.PlayerView
 import com.example.cineai.data.model.CineSponsorAd
 import com.example.cineai.theme.CinemaGold
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 @OptIn(UnstableApi::class)
 @Composable
@@ -44,15 +45,43 @@ fun DirectSponsorAdDialog(
     sponsorAd: CineSponsorAd,
     onAdFinished: () -> Unit
 ) {
-    val context = LocalContext.current
+    val resolved = remember(sponsorAd.id, sponsorAd.videoUrl, sponsorAd.skipSeconds, sponsorAd.title, sponsorAd.targetUrl) {
+        ResolvedPlayableAd(
+            id = sponsorAd.id,
+            title = sponsorAd.title,
+            mediaUrl = sponsorAd.videoUrl,
+            targetUrl = sponsorAd.targetUrl,
+            skipSeconds = sponsorAd.skipSeconds.coerceIn(0, 30),
+            isVast = false,
+            isMidRoll = false
+        )
+    }
+    DirectSponsorAdDialog(resolvedAd = resolved, onAdFinished = onAdFinished)
+}
 
-    val totalSeconds = remember(sponsorAd.id) { sponsorAd.skipSeconds.coerceIn(3, 30) }
-    var remainingSeconds by remember(sponsorAd.id) { mutableIntStateOf(totalSeconds) }
-    var canSkip by remember(sponsorAd.id) { mutableStateOf(false) }
+@OptIn(UnstableApi::class)
+@Composable
+fun DirectSponsorAdDialog(
+    resolvedAd: ResolvedPlayableAd,
+    onAdFinished: () -> Unit
+) {
+    val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
+
+    val totalSeconds = remember(resolvedAd.id) { resolvedAd.skipSeconds.coerceIn(0, 30) }
+    var remainingSeconds by remember(resolvedAd.id) { mutableIntStateOf(totalSeconds) }
+    var canSkip by remember(resolvedAd.id) { mutableStateOf(totalSeconds == 0) }
     var isMuted by remember { mutableStateOf(false) }
 
-    val resolvedVideoUrl = remember(sponsorAd.videoUrl) {
-        val trimmed = sponsorAd.videoUrl.trim()
+    var impFired by remember(resolvedAd.id) { mutableStateOf(false) }
+    var startFired by remember(resolvedAd.id) { mutableStateOf(false) }
+    var q1Fired by remember(resolvedAd.id) { mutableStateOf(false) }
+    var q2Fired by remember(resolvedAd.id) { mutableStateOf(false) }
+    var q3Fired by remember(resolvedAd.id) { mutableStateOf(false) }
+    var completeFired by remember(resolvedAd.id) { mutableStateOf(false) }
+
+    val resolvedVideoUrl = remember(resolvedAd.mediaUrl) {
+        val trimmed = resolvedAd.mediaUrl.trim()
         if (com.example.cineai.player.VideoResolver.isGoogleDriveUrl(trimmed)) {
             com.example.cineai.player.VideoResolver.extractGoogleDriveDirectStream(trimmed)
         } else {
@@ -60,7 +89,7 @@ fun DirectSponsorAdDialog(
         }
     }
 
-    val exoPlayer = remember(sponsorAd.id, resolvedVideoUrl) {
+    val exoPlayer = remember(resolvedAd.id, resolvedVideoUrl) {
         ExoPlayer.Builder(context).build().apply {
             val mediaItemBuilder = MediaItem.Builder().setUri(Uri.parse(resolvedVideoUrl))
             if (resolvedVideoUrl.contains("drive.usercontent.google.com") || resolvedVideoUrl.contains("drive.google.com")) {
@@ -74,11 +103,29 @@ fun DirectSponsorAdDialog(
 
     DisposableEffect(exoPlayer) {
         val listener = object : Player.Listener {
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                if (isPlaying && resolvedAd.isVast) {
+                    if (!impFired) {
+                        impFired = true
+                        coroutineScope.launch { VastAdResolver.fireBeacons(resolvedAd.impressions) }
+                    }
+                    if (!startFired) {
+                        startFired = true
+                        coroutineScope.launch { VastAdResolver.fireBeacons(resolvedAd.trackingStart) }
+                    }
+                }
+            }
+
             override fun onPlaybackStateChanged(playbackState: Int) {
                 if (playbackState == Player.STATE_ENDED) {
+                    if (resolvedAd.isVast && !completeFired) {
+                        completeFired = true
+                        coroutineScope.launch { VastAdResolver.fireBeacons(resolvedAd.trackingComplete) }
+                    }
                     onAdFinished()
                 }
             }
+
             override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
                 // Graceful fallback: If custom video stream fails or is restricted, don't trap viewer
                 onAdFinished()
@@ -92,10 +139,35 @@ fun DirectSponsorAdDialog(
         }
     }
 
-    // Reliable countdown ticker - always resets when sponsorAd.id changes
-    LaunchedEffect(sponsorAd.id) {
+    // Track VAST quartiles every 500ms while playing
+    LaunchedEffect(resolvedAd.id, resolvedAd.isVast) {
+        if (!resolvedAd.isVast) return@LaunchedEffect
+        while (!completeFired) {
+            delay(500L)
+            val dur = exoPlayer.duration
+            val pos = exoPlayer.currentPosition
+            if (dur > 0L && pos >= 0L) {
+                val pct = pos.toFloat() / dur.toFloat()
+                if (!q1Fired && pct >= 0.25f) {
+                    q1Fired = true
+                    coroutineScope.launch { VastAdResolver.fireBeacons(resolvedAd.trackingFirstQuartile) }
+                }
+                if (!q2Fired && pct >= 0.50f) {
+                    q2Fired = true
+                    coroutineScope.launch { VastAdResolver.fireBeacons(resolvedAd.trackingMidpoint) }
+                }
+                if (!q3Fired && pct >= 0.75f) {
+                    q3Fired = true
+                    coroutineScope.launch { VastAdResolver.fireBeacons(resolvedAd.trackingThirdQuartile) }
+                }
+            }
+        }
+    }
+
+    // Reliable countdown ticker - always resets when resolvedAd.id changes
+    LaunchedEffect(resolvedAd.id) {
         remainingSeconds = totalSeconds
-        canSkip = false
+        canSkip = totalSeconds == 0
         while (remainingSeconds > 0) {
             delay(1000L)
             remainingSeconds--
@@ -147,7 +219,7 @@ fun DirectSponsorAdDialog(
                         shape = RoundedCornerShape(4.dp)
                     ) {
                         Text(
-                            text = "AD • 1 of 1",
+                            text = if (resolvedAd.isMidRoll) "AD BREAK" else "AD • 1 of 1",
                             color = Color.Black,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.ExtraBold,
@@ -155,7 +227,7 @@ fun DirectSponsorAdDialog(
                         )
                     }
                     Text(
-                        text = sponsorAd.title.ifBlank { "Cinemora Partner" },
+                        text = resolvedAd.title.ifBlank { "Cinemora Partner" },
                         color = Color.White,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
@@ -221,8 +293,9 @@ fun DirectSponsorAdDialog(
                 // Countdown Progress Indicator
                 LinearProgressIndicator(
                     progress = {
+                        val denom = maxOf(1, totalSeconds).toFloat()
                         val elapsed = (totalSeconds - remainingSeconds).toFloat()
-                        (elapsed / totalSeconds.toFloat()).coerceIn(0f, 1f)
+                        (elapsed / denom).coerceIn(0f, 1f)
                     },
                     modifier = Modifier
                         .fillMaxWidth()
@@ -239,11 +312,14 @@ fun DirectSponsorAdDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     // Visit Sponsor / Learn More Button
-                    if (sponsorAd.targetUrl.isNotBlank()) {
+                    if (resolvedAd.targetUrl.isNotBlank()) {
                         Button(
                             onClick = {
+                                if (resolvedAd.isVast && resolvedAd.clickTrackings.isNotEmpty()) {
+                                    coroutineScope.launch { VastAdResolver.fireBeacons(resolvedAd.clickTrackings) }
+                                }
                                 try {
-                                    val rawUrl = sponsorAd.targetUrl.trim()
+                                    val rawUrl = resolvedAd.targetUrl.trim()
                                     val target = if (rawUrl.startsWith("http://") || rawUrl.startsWith("https://")) rawUrl else "https://$rawUrl"
                                     val intent = Intent(Intent.ACTION_VIEW, Uri.parse(target)).apply {
                                         addCategory(Intent.CATEGORY_BROWSABLE)
@@ -270,7 +346,12 @@ fun DirectSponsorAdDialog(
                     // Skip Ad Button / Countdown (ALWAYS VISIBLE & GLOWING)
                     if (canSkip) {
                         Button(
-                            onClick = onAdFinished,
+                            onClick = {
+                                if (resolvedAd.isVast && resolvedAd.trackingSkip.isNotEmpty()) {
+                                    coroutineScope.launch { VastAdResolver.fireBeacons(resolvedAd.trackingSkip) }
+                                }
+                                onAdFinished()
+                            },
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = CinemaGold,
                                 contentColor = Color.Black

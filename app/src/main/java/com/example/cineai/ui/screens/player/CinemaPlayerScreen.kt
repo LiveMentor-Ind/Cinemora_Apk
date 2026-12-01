@@ -44,6 +44,38 @@ fun CinemaPlayerScreen(
     val films by filmRepo.films.collectAsState()
     val film = remember(films, filmId) { filmRepo.getFilmById(filmId) }
     val currentUser by authRepo.currentUser.collectAsState()
+    val adConfig by com.example.cineai.ads.CineAdManager.adConfig.collectAsState()
+    var activeMidRollAd by remember(filmId) { mutableStateOf<com.example.cineai.ads.ResolvedPlayableAd?>(null) }
+
+    // Mid-Roll watch-time ad break scheduler
+    LaunchedEffect(filmId, film != null, adConfig.enableMidRoll, adConfig.midRollIntervalMinutes, adConfig.isAdsEnabled) {
+        val targetFilm = film ?: return@LaunchedEffect
+        if (!adConfig.isAdsEnabled || !adConfig.enableMidRoll) return@LaunchedEffect
+        val intervalSeconds = (adConfig.midRollIntervalMinutes.coerceIn(5, 120)) * 60
+        var activeWatchSec = 0
+        var nextBreakSec = intervalSeconds
+        val isAdultFilm = targetFilm.contentRating.contains("18", ignoreCase = true) ||
+            targetFilm.contentRating == "A"
+
+        while (true) {
+            kotlinx.coroutines.delay(1000L)
+            if (activeMidRollAd == null) {
+                activeWatchSec++
+                if (activeWatchSec >= nextBreakSec) {
+                    nextBreakSec += intervalSeconds
+                    val userAge = (currentUser ?: authRepo.currentUser.value)?.age ?: 0
+                    val ad = com.example.cineai.ads.CineAdManager.resolveAdPlan(
+                        userAge = userAge,
+                        isAdultFilm = isAdultFilm,
+                        isMidRoll = true
+                    )
+                    if (ad != null) {
+                        activeMidRollAd = ad
+                    }
+                }
+            }
+        }
+    }
 
     // Trigger view recording and watch history immediately when cinema player opens
     LaunchedEffect(filmId, film != null, currentUser?.uid) {
@@ -123,6 +155,7 @@ fun CinemaPlayerScreen(
         CineVideoPlayer(
             film = film,
             autoPlay = true,
+            externalPaused = activeMidRollAd != null,
             isFullscreen = true,
             onCloseFullscreen = handleExitToPortrait,
             onToggleFullscreen = handleExitToPortrait,
@@ -138,5 +171,14 @@ fun CinemaPlayerScreen(
             },
             modifier = Modifier.fillMaxSize()
         )
+
+        activeMidRollAd?.let { midAd ->
+            com.example.cineai.ads.DirectSponsorAdDialog(
+                resolvedAd = midAd,
+                onAdFinished = {
+                    activeMidRollAd = null
+                }
+            )
+        }
     }
 }

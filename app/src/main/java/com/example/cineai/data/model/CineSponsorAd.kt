@@ -16,5 +16,8 @@ data class CineSponsorAd(
     @get:PropertyName("skipSeconds")
     val skipSeconds: Int = 5,
     @get:PropertyName("enabled")
-    val enabled: Boolean = true
+    val enabled: Boolean = true,
+    // "ALL_AGES" | "ADULTS_ONLY" | "BOTH"
+    @get:PropertyName("ageGroup")
+    val ageGroup: String = "ALL_AGES"
 )

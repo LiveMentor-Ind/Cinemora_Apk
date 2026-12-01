@@ -1441,6 +1441,12 @@ fun AdMonetizationTab(
     var isAdsEnabled by remember(adConfig) { mutableStateOf(adConfig.isAdsEnabled) }
 
     var enableDirectSponsor by remember(adConfig) { mutableStateOf(adConfig.enableDirectSponsor) }
+    var adSourceMode by remember(adConfig) { mutableStateOf(adConfig.adSourceMode.ifBlank { "BOTH" }) }
+    var adAudienceMode by remember(adConfig) { mutableStateOf(adConfig.adAudienceMode.ifBlank { "AUTO_AGE" }) }
+    var vastTagAllAges by remember(adConfig) { mutableStateOf(adConfig.vastTagAllAges) }
+    var vastTag18Plus by remember(adConfig) { mutableStateOf(adConfig.vastTag18Plus) }
+    var enableMidRoll by remember(adConfig) { mutableStateOf(adConfig.enableMidRoll) }
+    var midRollIntervalMinutes by remember(adConfig) { mutableIntStateOf(adConfig.midRollIntervalMinutes.coerceIn(5, 120)) }
     var sponsorAdsList by remember(adConfig) { mutableStateOf(adConfig.sponsorAds.toMutableList()) }
 
     var showAddSponsorDialog by remember { mutableStateOf(false) }
@@ -1539,6 +1545,182 @@ fun AdMonetizationTab(
                             fontSize = 11.sp,
                             lineHeight = 15.sp
                         )
+                    }
+                }
+            }
+        }
+
+        // Ad Source Mode & Age-Targeted Delivery Settings Card
+        Surface(
+            color = CineSurfaceVariant,
+            shape = RoundedCornerShape(12.dp),
+            border = BorderStroke(1.dp, CinemaGold.copy(alpha = 0.35f)),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(
+                    text = "Ad Source, Age Targeting & VAST Network",
+                    color = Color.White,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold
+                )
+
+                Text("Ad Source Mode", color = CineTextSecondary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    listOf(
+                        "BOTH" to "Both",
+                        "DIRECT_ONLY" to "Direct Only",
+                        "VAST_ONLY" to "VAST Only"
+                    ).forEach { (key, label) ->
+                        val selected = adSourceMode == key
+                        FilterChip(
+                            selected = selected,
+                            onClick = {
+                                adSourceMode = key
+                                enableDirectSponsor = key != "VAST_ONLY"
+                            },
+                            label = { Text(label, fontSize = 11.sp, fontWeight = FontWeight.Bold) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = CinemaGold,
+                                selectedLabelColor = Color.Black,
+                                containerColor = CineSurfaceHigh,
+                                labelColor = CineTextSecondary
+                            ),
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+
+                Text("Age Targeting Mode", color = CineTextSecondary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        listOf(
+                            "AUTO_AGE" to "Age-Based (Auto)",
+                            "BOTH" to "Both Pools (18+)"
+                        ).forEach { (key, label) ->
+                            val selected = adAudienceMode == key
+                            FilterChip(
+                                selected = selected,
+                                onClick = { adAudienceMode = key },
+                                label = { Text(label, fontSize = 11.sp, fontWeight = FontWeight.Bold) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = CinemaGold,
+                                    selectedLabelColor = Color.Black,
+                                    containerColor = CineSurfaceHigh,
+                                    labelColor = CineTextSecondary
+                                ),
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        listOf(
+                            "ALL_AGES_ONLY" to "Below 18 / All Ages",
+                            "ADULTS_ONLY" to "18+ Only"
+                        ).forEach { (key, label) ->
+                            val selected = adAudienceMode == key
+                            FilterChip(
+                                selected = selected,
+                                onClick = { adAudienceMode = key },
+                                label = { Text(label, fontSize = 11.sp, fontWeight = FontWeight.Bold) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = if (key == "ADULTS_ONLY") CinemaRed else CinemaGreen,
+                                    selectedLabelColor = Color.White,
+                                    containerColor = CineSurfaceHigh,
+                                    labelColor = CineTextSecondary
+                                ),
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                }
+
+                val vastFieldColors = OutlinedTextFieldDefaults.colors(
+                    focusedTextColor = Color.White,
+                    unfocusedTextColor = Color.White,
+                    focusedBorderColor = CinemaGold,
+                    unfocusedBorderColor = CineBorder,
+                    focusedLabelColor = CinemaGold,
+                    unfocusedLabelColor = CineTextMuted,
+                    cursorColor = CinemaGold
+                )
+
+                OutlinedTextField(
+                    value = vastTagAllAges,
+                    onValueChange = { vastTagAllAges = it },
+                    label = { Text("Below 18 / All-Ages VAST XML Tag URL (HTTPS)") },
+                    placeholder = { Text("https://your-vast-network.com/vast.xml") },
+                    singleLine = true,
+                    colors = vastFieldColors,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                OutlinedTextField(
+                    value = vastTag18Plus,
+                    onValueChange = { vastTag18Plus = it },
+                    label = { Text("18+ Adults VAST XML Tag URL (HTTPS)") },
+                    placeholder = { Text("https://your-adult-vast-network.com/vast-18plus.xml") },
+                    supportingText = {
+                        Text("Strictly blocked for under-18 viewer accounts.", color = CineTextMuted, fontSize = 10.sp)
+                    },
+                    singleLine = true,
+                    colors = vastFieldColors,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                HorizontalDivider(color = CineBorder)
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Watch-Time Mid-Roll Breaks", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Text("Plays extra ad break during long films", color = CineTextMuted, fontSize = 10.sp)
+                    }
+                    Switch(
+                        checked = enableMidRoll,
+                        onCheckedChange = { enableMidRoll = it },
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = CinemaGold,
+                            checkedTrackColor = CinemaGold.copy(alpha = 0.3f),
+                            uncheckedThumbColor = CineTextMuted,
+                            uncheckedTrackColor = CineSurfaceHigh
+                        )
+                    )
+                }
+
+                if (enableMidRoll) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("Mid-Roll Interval (mins):", color = CineTextSecondary, fontSize = 12.sp)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FilledTonalIconButton(
+                                onClick = { if (midRollIntervalMinutes > 5) midRollIntervalMinutes -= 5 },
+                                modifier = Modifier.size(28.dp)
+                            ) { Text("-", fontWeight = FontWeight.Bold) }
+                            Text("${midRollIntervalMinutes}m", color = CinemaGold, fontWeight = FontWeight.Bold)
+                            FilledTonalIconButton(
+                                onClick = { if (midRollIntervalMinutes < 120) midRollIntervalMinutes += 5 },
+                                modifier = Modifier.size(28.dp)
+                            ) { Text("+", fontWeight = FontWeight.Bold) }
+                        }
                     }
                 }
             }
@@ -1669,6 +1851,30 @@ fun AdMonetizationTab(
                                                 Text(
                                                     text = "AD #${index + 1}",
                                                     color = Color.Black,
+                                                    fontSize = 9.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
+                                                )
+                                            }
+                                            Surface(
+                                                color = when (ad.ageGroup) {
+                                                    "ADULTS_ONLY" -> CinemaRed.copy(alpha = 0.25f)
+                                                    "BOTH" -> CinemaNeonCyan.copy(alpha = 0.2f)
+                                                    else -> CinemaGreen.copy(alpha = 0.2f)
+                                                },
+                                                shape = RoundedCornerShape(3.dp)
+                                            ) {
+                                                Text(
+                                                    text = when (ad.ageGroup) {
+                                                        "ADULTS_ONLY" -> "18+"
+                                                        "BOTH" -> "ALL+18"
+                                                        else -> "ALL"
+                                                    },
+                                                    color = when (ad.ageGroup) {
+                                                        "ADULTS_ONLY" -> CinemaRed
+                                                        "BOTH" -> CinemaNeonCyan
+                                                        else -> CinemaGreen
+                                                    },
                                                     fontSize = 9.sp,
                                                     fontWeight = FontWeight.Bold,
                                                     modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
@@ -1817,7 +2023,13 @@ fun AdMonetizationTab(
                 onSaveConfig(
                     CineAdConfig(
                         isAdsEnabled = isAdsEnabled,
-                        enableDirectSponsor = enableDirectSponsor,
+                        enableDirectSponsor = adSourceMode != "VAST_ONLY" && enableDirectSponsor,
+                        adSourceMode = adSourceMode,
+                        adAudienceMode = adAudienceMode,
+                        vastTagAllAges = vastTagAllAges.trim(),
+                        vastTag18Plus = vastTag18Plus.trim(),
+                        enableMidRoll = enableMidRoll,
+                        midRollIntervalMinutes = midRollIntervalMinutes.coerceIn(5, 120),
                         sponsorAds = sponsorAdsList
                     )
                 )
@@ -1860,6 +2072,7 @@ fun AdMonetizationTab(
         var newVideoUrl by remember { mutableStateOf("") }
         var newTargetUrl by remember { mutableStateOf("") }
         var newSkipSeconds by remember { mutableIntStateOf(5) }
+        var newAgeGroup by remember { mutableStateOf("ALL_AGES") }
 
         val isDrive = newVideoUrl.contains("drive.google.com") || newVideoUrl.contains("drive.usercontent")
 
@@ -1923,6 +2136,21 @@ fun AdMonetizationTab(
                             ) { Text("+", fontWeight = FontWeight.Bold) }
                         }
                     }
+                    Text("Audience Age Target:", color = Color.White, fontSize = 12.sp)
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf("ALL_AGES" to "Below 18", "ADULTS_ONLY" to "18+ Only", "BOTH" to "Both").forEach { (k, lbl) ->
+                            FilterChip(
+                                selected = newAgeGroup == k,
+                                onClick = { newAgeGroup = k },
+                                label = { Text(lbl, fontSize = 10.sp, fontWeight = FontWeight.Bold) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = if (k == "ADULTS_ONLY") CinemaRed else CinemaGold,
+                                    selectedLabelColor = if (k == "ADULTS_ONLY") Color.White else Color.Black
+                                ),
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
                 }
             },
             confirmButton = {
@@ -1937,7 +2165,8 @@ fun AdMonetizationTab(
                                     videoUrl = newVideoUrl.trim(),
                                     targetUrl = newTargetUrl.trim(),
                                     skipSeconds = newSkipSeconds,
-                                    enabled = true
+                                    enabled = true,
+                                    ageGroup = newAgeGroup
                                 )
                             )
                             sponsorAdsList = updated
@@ -1966,6 +2195,7 @@ fun AdMonetizationTab(
         var editVideoUrl by remember(currentAd.id, targetIndex) { mutableStateOf(currentAd.videoUrl) }
         var editTargetUrl by remember(currentAd.id, targetIndex) { mutableStateOf(currentAd.targetUrl) }
         var editSkipSeconds by remember(currentAd.id, targetIndex) { mutableIntStateOf(currentAd.skipSeconds) }
+        var editAgeGroup by remember(currentAd.id, targetIndex) { mutableStateOf(currentAd.ageGroup.ifBlank { "ALL_AGES" }) }
 
         val isDrive = editVideoUrl.contains("drive.google.com") || editVideoUrl.contains("drive.usercontent")
 
@@ -2026,6 +2256,21 @@ fun AdMonetizationTab(
                             ) { Text("+", fontWeight = FontWeight.Bold) }
                         }
                     }
+                    Text("Audience Age Target:", color = Color.White, fontSize = 12.sp)
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf("ALL_AGES" to "Below 18", "ADULTS_ONLY" to "18+ Only", "BOTH" to "Both").forEach { (k, lbl) ->
+                            FilterChip(
+                                selected = editAgeGroup == k,
+                                onClick = { editAgeGroup = k },
+                                label = { Text(lbl, fontSize = 10.sp, fontWeight = FontWeight.Bold) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = if (k == "ADULTS_ONLY") CinemaRed else CinemaGold,
+                                    selectedLabelColor = if (k == "ADULTS_ONLY") Color.White else Color.Black
+                                ),
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
                 }
             },
             confirmButton = {
@@ -2037,7 +2282,8 @@ fun AdMonetizationTab(
                                 title = editTitle.trim().ifBlank { "Promotional Video #${targetIndex + 1}" },
                                 videoUrl = editVideoUrl.trim(),
                                 targetUrl = editTargetUrl.trim(),
-                                skipSeconds = editSkipSeconds
+                                skipSeconds = editSkipSeconds,
+                                ageGroup = editAgeGroup
                             )
                             sponsorAdsList = updated
                             editingSponsorAdIndex = null
