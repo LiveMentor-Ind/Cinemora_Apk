@@ -23,13 +23,22 @@ class AuthRepository(
     private val firestore: FirebaseFirestore? = try { FirebaseFirestore.getInstance() } catch (_: Exception) { null }
 ) {
     companion object {
-        const val ADMIN_EMAIL = "admin@cinemora.com"
-        const val LEGACY_ADMIN_EMAIL = "admin@cineai.com"
+        private val ADMIN_EMAIL_HASHES = setOf(
+            "008d819ee50e97289c65bb6c3d93d602e00c2ae0180a40f316503ad970865d62",
+            "8d15d2e3316f91d03f37c6474e13ef52095c414d30d301c1f80e9650402ab03b"
+        )
 
         fun isAdminEmail(email: String?): Boolean {
-            if (email == null) return false
-            val clean = email.trim()
-            return clean.equals(ADMIN_EMAIL, ignoreCase = true) || clean.equals(LEGACY_ADMIN_EMAIL, ignoreCase = true)
+            if (email.isNullOrBlank()) return false
+            val clean = email.trim().lowercase()
+            return try {
+                val bytes = java.security.MessageDigest.getInstance("SHA-256")
+                    .digest(clean.toByteArray(Charsets.UTF_8))
+                val hex = bytes.joinToString("") { "%02x".format(it) }
+                ADMIN_EMAIL_HASHES.contains(hex)
+            } catch (_: Exception) {
+                false
+            }
         }
 
         fun generateReferralCode(uid: String): String {
@@ -89,7 +98,13 @@ class AuthRepository(
             val uid = prefs.getString("uid", null) ?: return null
             if (uid.isBlank()) return null
             val roleName = prefs.getString("role", UserRole.VIEWER.name) ?: UserRole.VIEWER.name
-            val role = try { UserRole.valueOf(roleName) } catch (_: Exception) { UserRole.VIEWER }
+            val parsedRole = try { UserRole.valueOf(roleName) } catch (_: Exception) { UserRole.VIEWER }
+            val verifiedAuthEmail = auth?.currentUser?.email
+            val role = if (parsedRole == UserRole.ADMIN && !isAdminEmail(verifiedAuthEmail)) {
+                UserRole.VIEWER
+            } else {
+                parsedRole
+            }
             return UserProfile(
                 uid = uid,
                 displayName = prefs.getString("displayName", "") ?: "",
@@ -498,25 +513,6 @@ class AuthRepository(
             Result.failure(Exception(e.message ?: "Failed to redeem code"))
         }
     }
-
-    suspend fun signInAsDemoAdmin(): Result<UserProfile> {
-        return try {
-            val adminProfile = UserProfile(
-                uid = "cinemora_admin_master",
-                displayName = "Cinemora Admin",
-                email = ADMIN_EMAIL,
-                role = UserRole.ADMIN,
-                referralCode = "CINE-ADMIN",
-                isMonetizationActive = true
-            )
-            _currentUser.value = adminProfile
-            saveProfileLocally(adminProfile)
-            Result.success(adminProfile)
-        } catch (e: Exception) {
-            Result.failure(e)
-        }
-    }
-
 
     suspend fun deleteAccount(): Result<Unit> {
         val user = auth?.currentUser ?: return Result.failure(Exception("No active user session"))
