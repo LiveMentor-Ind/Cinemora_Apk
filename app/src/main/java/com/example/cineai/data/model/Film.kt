@@ -56,12 +56,7 @@ data class Film(
     val publishedAt: Long? = null
 ) {
     val verifiedBadge: String
-        get() = when {
-            boostPriority >= 3 -> "★ GRAND SPOTLIGHT"
-            boostPriority == 2 -> "✓ SPOTLIGHT PREMIERE"
-            boostPriority == 1 || isVerified -> "✓ VERIFIED INDIE"
-            else -> ""
-        }
+        get() = if (boostPriority >= 1 || featured) "★ SPOTLIGHT" else ""
     val formattedReleaseDate: String
         get() {
             val dateMs = publishedAt ?: createdAt
