@@ -268,7 +268,7 @@ object FilmTicketGenerator {
         }
         canvas.drawText("Experience original independent cinema created by visionary storytellers.", width / 2f, calloutTop + 95f, invitationSubPaint)
 
-        // 10. CTA Pill: cinemora-in.netlify.app â€¢ WATCH NOW
+        // 10. CTA Pill: cinemora-web-gamma.vercel.app â€¢ WATCH NOW
         val ctaTop = calloutRect.bottom + 35f
         val ctaPillRect = RectF(width / 2f - 320f, ctaTop, width / 2f + 320f, ctaTop + 65f)
         val ctaPillBg = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -291,7 +291,7 @@ object FilmTicketGenerator {
             textAlign = Paint.Align.CENTER
             letterSpacing = 0.10f
         }
-        canvas.drawText("https://cinemora-in.netlify.app", ctaPillRect.centerX(), ctaPillRect.centerY() + 7f, ctaPillText)
+        canvas.drawText("https://cinemora-web-gamma.vercel.app", ctaPillRect.centerX(), ctaPillRect.centerY() + 7f, ctaPillText)
 
         // 11. Footer Branding
         val footerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -329,7 +329,7 @@ object FilmTicketGenerator {
             Directed by: ${film.creatorName}
 
             The cinema is waiting for you.
-            Watch now on Cinemora: https://cinemora-in.netlify.app
+            Watch now on Cinemora: https://cinemora-web-gamma.vercel.app
         """.trimIndent()
 
         val shareIntent = Intent(Intent.ACTION_SEND).apply {

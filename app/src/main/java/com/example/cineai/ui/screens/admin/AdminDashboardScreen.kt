@@ -1225,7 +1225,7 @@ fun AppUpdateBroadcastTab(
                         value = downloadUrl,
                         onValueChange = { downloadUrl = it },
                         label = { Text("Download / APK / Store Link", color = CineTextSecondary) },
-                        placeholder = { Text("https://cinemora-in.netlify.app", color = CineTextMuted) },
+                        placeholder = { Text("https://cinemora-web-gamma.vercel.app", color = CineTextMuted) },
                         singleLine = true,
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedTextColor = Color.White,

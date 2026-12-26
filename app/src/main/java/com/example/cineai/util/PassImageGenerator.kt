@@ -439,7 +439,7 @@ object PassImageGenerator {
         }
         canvas.drawText("Independent Cinema Redefined \u2022 Stream, Create & Connect", inviteBoxRect.centerX(), inviteBoxRect.top + 98f, mottoSubPaint)
 
-        // Web URL pill button pointing to https://cinemora-in.netlify.app
+        // Web URL pill button pointing to https://cinemora-web-gamma.vercel.app
         val ctaPillRect = RectF(inviteBoxRect.centerX() - 240f, inviteBoxRect.top + 130f, inviteBoxRect.centerX() + 240f, inviteBoxRect.top + 190f)
         val ctaPillBg = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = 0xFF0D0D15.toInt()
@@ -459,7 +459,7 @@ object PassImageGenerator {
             textAlign = Paint.Align.CENTER
             letterSpacing = 0.1f
         }
-        canvas.drawText("https://cinemora-in.netlify.app", ctaPillRect.centerX(), ctaPillRect.centerY() + 7f, ctaPillText)
+        canvas.drawText("https://cinemora-web-gamma.vercel.app", ctaPillRect.centerX(), ctaPillRect.centerY() + 7f, ctaPillText)
 
         // 11. Footer Branding
         val footerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -491,7 +491,7 @@ object PassImageGenerator {
             imageFile
         )
 
-        val shareMessage = "Official Cinemora Filmmaker Pass: $displayName | $badgeTitle\nWhere your film deserves a screen. Watch independent releases & premiere films now on Cinemora: https://cinemora-in.netlify.app"
+        val shareMessage = "Official Cinemora Filmmaker Pass: $displayName | $badgeTitle\nWhere your film deserves a screen. Watch independent releases & premiere films now on Cinemora: https://cinemora-web-gamma.vercel.app"
 
         val shareIntent = Intent(Intent.ACTION_SEND).apply {
             type = "image/png"
