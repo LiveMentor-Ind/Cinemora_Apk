@@ -18,7 +18,7 @@ import com.example.cineai.theme.*
 object LegalDocuments {
     const val POLICY_VERSION = "v1.2"
     const val EFFECTIVE_DATE = "November 2026"
-    const val CONTACT_EMAIL = "cineai257@gmail.com"
+    const val CONTACT_EMAIL = "cinemora2027@gmail.com"
 
     val TERMS_AND_CONDITIONS = """
         CINEMORA TERMS & CONDITIONS
@@ -196,7 +196,7 @@ fun LegalDocumentViewerDialog(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = "Questions? cineai257@gmail.com",
+                        text = "Questions? cinemora2027@gmail.com",
                         color = CinemaGold,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Medium,

@@ -736,9 +736,9 @@ fun SettingsDialog(
 
                 SettingsItem(
                     icon = Icons.Rounded.Email,
-                    title = "Help & Contact (cineai257@gmail.com)",
+                    title = "Help & Contact (cinemora2027@gmail.com)",
                     onClick = {
-                        showLegalDoc = "Help & Support" to "Need assistance, have questions, or want to share feedback?\n\nEmail us directly at: cineai257@gmail.com\n\nOur team is dedicated to supporting indie filmmakers and viewers worldwide."
+                        showLegalDoc = "Help & Support" to "Need assistance, have questions, or want to share feedback?\n\nEmail us directly at: cinemora2027@gmail.com\n\nOur team is dedicated to supporting indie filmmakers and viewers worldwide."
                     }
                 )
 
