@@ -236,11 +236,13 @@ class AuthRepository(
                         val isAdminUser = isAdminEmail(authUser.email)
                         val newProfile = UserProfile(
                             uid = authUser.uid,
-                            displayName = authUser.displayName ?: if (isAdminUser) "Cinemora Admin" else "Cinemora Cineaste",
+                            displayName = authUser.displayName?.takeIf { it.isNotBlank() } ?: if (isAdminUser) "Cinemora Admin" else (authUser.email?.substringBefore("@")?.takeIf { it.isNotBlank() } ?: "Cinemora Viewer"),
                             email = authUser.email ?: "",
                             avatarUrl = authUser.photoUrl?.toString() ?: "",
                             role = if (isAdminUser) UserRole.ADMIN else UserRole.VIEWER,
-                            referralCode = generateReferralCode(authUser.uid)
+                            referralCode = generateReferralCode(authUser.uid),
+                            age = 18,
+                            hasAcceptedTerms = true
                         )
                         firestore?.collection("users")?.document(uid)?.set(newProfile)?.await()
                         _currentUser.value = newProfile
