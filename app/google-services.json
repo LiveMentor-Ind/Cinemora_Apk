@@ -1,13 +1,13 @@
 {
   "project_info": {
-    "project_number": "1075635710223",
-    "project_id": "cineai-cinema",
-    "storage_bucket": "cineai-cinema.firebasestorage.app"
+    "project_number": "518647598058",
+    "project_id": "cinemora-cb30e",
+    "storage_bucket": "cinemora-cb30e.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:1075635710223:android:34ff20c1626be55af1367a",
+        "mobilesdk_app_id": "1:518647598058:android:ed9447a2c14dcdb4830093",
         "android_client_info": {
           "package_name": "com.example.cineai"
         }
@@ -15,7 +15,7 @@
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyCNw9X_oxGIE5gmToDJfTzXaK1-yi5XhUo"
+          "current_key": "AIzaSyAsC2broZnSxnMc11yzuju1zU6CTqBwNe0"
         }
       ],
       "services": {
